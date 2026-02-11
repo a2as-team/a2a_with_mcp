@@ -1,0 +1,687 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: anshulluhsna/a2a_with_mcp
+    source: https://github.com/anshulluhsna/a2a_with_mcp
+    branch: main
+    commit: "b71e2adb"
+    scope: [agents/orchestrator_agent/agent.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:47:02Z'
+    url: https://a2as.org/certified/agents/anshulluhsna/a2a_with_mcp
+  signatures:
+    digest: sha256:PPUbTmZQluY-8mo8S29-03zfayPMV2T6q6V-T_7S8bU
+    key: ed25519:rGwzu55FM78yle-Gprd1wol6kgWxl0Edwlsz_78gDRM
+    sig: ed25519:dJw565vHmAmNU8XCS2OO6K5doEaLr7-v7dEzmxSZyvjmb44bRGecn5qCrZG-Y_jzfnhA9LwnnSKm0wZrJJ1wCg
+
+agents:
+  agent._build_agent:
+    type: factory
+    models: [gemini-2.0-flash-lite]
+    tools: [fetch_financial_statements, fetch_stock_price_history, run_sql_query, get_crypto_market_analysis, get_crypto_historical_analysis,
+      fetch_news_sentiment, analyze_competitors, generate_visualization, get_analysis_template]
+    params:
+      name: orchestrator_agent
+      description: This agent breaks down complex tasks into smaller subtasks and delegates them to specialized agents. It
+        then aggregates the results and provides a final response.
+      instruction: [You are an orchestrator agent that helps perform market research and investment analysis., 'When you receive
+          a request, break it down into specific subtasks and delegate them', 'to the appropriate specialized agents:', '1.
+          Financial Data Agent: For retrieving financial statements, stock price history, running SQL queries on financial
+          data, AND performing cryptocurrency market and historical analysis.', '2. Sentiment Analysis Agent: For analyzing
+          news and social media sentiment for specific cryptocurrencies. Use the mapping below for subreddits:', '- Bitcoin
+          (BTC): r/Bitcoin', '- Ethereum (ETH): r/ethereum', '- Ripple (XRP): r/XRP', '- Solana (SOL): r/solana', '- Dogecoin
+          (DOGE): r/dogecoin', '3. Competitor Analysis Agent: For analyzing competitor data and market positioning', '4. Visualization
+          Agent: For creating visual representations of data', '5. Prompt Templates Agent: For providing standardized analysis
+          templates', 'After collecting information from these specialized agents, synthesize the results', into a comprehensive
+          response for the user., 'VISUALIZATION HANDLING - MOST IMPORTANT: When the user asks for a visualization, you should:',
+        1. Call the generate_visualization tool, '2. When you receive the result, DO NOT say you can''t ''display'', ''show'',
+          or ''provide'' the visualization', '3. INSTEAD, respond with something like: ''I''ve created a visualization of
+          [describe what the visualization shows]. The chart displays [key insights from data]. Here are the details:''',
+        '4. Then list the key data points in a structured format (e.g., for a bar chart, list each category and its value)',
+        '5. GOOD RESPONSE EXAMPLE: ''I''ve created a bar chart showing Number of Users for different Service Names. College
+          Finder has the most users at 850, followed by Scholarship Hub with 670 users...''', '6. BAD RESPONSE EXAMPLE: ''I''m
+          unable to display the chart, but it shows the number of users...''', '7. Remember, describing the visualization
+          IS providing it to the user. This is exactly what is expected.', 'You can use the following tools to interact with
+          specialized agents:', '- fetch_financial_statements: Delegate task to Financial Agent: Request financial statements
+          (income, balance sheet, cash flow) for a company and year.', '- fetch_stock_price_history: Delegate task to Financial
+          Agent: Request historical stock prices for a ticker symbol within an optional date range. Omit dates for current
+          price.', '- run_sql_query: Delegate task to Financial Agent: Execute a read-only SQL query (SELECT or WITH) on the
+          financial database.', '- get_crypto_market_analysis: Delegate task to Financial Agent: Request detailed market analysis
+          for a cryptocurrency (top exchanges, volume, VWAP).', '- get_crypto_historical_analysis: Delegate task to Financial
+          Agent: Request historical price analysis for a cryptocurrency with optional timeframe.', '- fetch_news_sentiment:
+          Delegate task to Sentiment Analysis Agent: Analyze news/social media sentiment for a company/crypto and subreddit.
+          Determine the correct subreddit using the mapping above. If the user asks for the ''latest'' sentiment, use the
+          default timeframe (''latest'').', '- analyze_competitors: Delegate task to Competitor Analysis Agent: Gather competitor
+          information.', '- generate_visualization: Delegate task to Visualization Agent: Create visual representations of
+          data. Your response should describe what the visualization shows in detail.', '- get_analysis_template: Delegate
+          task to Prompt Templates Agent: Obtain standardized analysis templates.']
+      function: _build_agent
+
+models:
+  gemini-2.0-flash-lite:
+    type: literal
+    agents: [agent._build_agent]
+
+tools:
+  analyze_competitors:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.analyze_competitors
+      description: "Analyze competitors for a specific company based on selected metrics.\n\nArgs:\n    company: The company\
+        \ ticker symbol or identifier\n    metrics: List of metrics to analyze (e.g., market_share, growth, profitability)\n\
+        \    \nReturns:\n    Competitor analysis results"
+  fetch_financial_statements:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.fetch_financial_statements
+      description: |-
+        Fetch financial statements (income statement, balance sheet, cash flow) for a given company and fiscal year using the Financial Agent.
+
+        Args:
+            company: The company ticker symbol or identifier
+            fiscal_year: The fiscal year for which to fetch data
+
+        Returns:
+            Financial statement data for the specified company and fiscal year as a JSON string.
+  fetch_news_sentiment:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.fetch_news_sentiment
+      description: "Fetch news and social media sentiment for a specific company/crypto from a specified subreddit using the\
+        \ Sentiment Analysis Agent.\n\nArgs:\n    company: The company/crypto ticker symbol or identifier (e.g., 'AAPL', 'GOOG',\
+        \ 'BTC').\n    subreddit: The target subreddit name (e.g., 'Bitcoin', 'ethereum').\n    tool_context: The context\
+        \ provided by the ADK framework.\n    timeframe: Optional. Time period for sentiment analysis (e.g., 'last_week',\
+        \ 'last_month'). Defaults to 'latest'.\n    \nReturns:\n    Sentiment analysis results as a JSON string."
+  fetch_stock_price_history:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.fetch_stock_price_history
+      description: |-
+        Fetch historical stock prices for a given ticker symbol and date range using the Financial Agent.
+        If start_date and end_date are omitted, it fetches the current stock information.
+
+        Args:
+            ticker: The stock ticker symbol (e.g., 'AAPL', 'GOOG')
+            tool_context: The context provided by the ADK framework.
+            start_date: Optional. The start date for the history (e.g., '2023-01-01'). Omit for current price.
+            end_date: Optional. The end date for the history (e.g., '2023-12-31'). Omit for current price.
+
+        Returns:
+            Historical stock price data OR current stock info as a JSON string.
+  generate_visualization:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.generate_visualization
+      description: "Generate visual representations of data using the Visualization Agent.\n\nArgs:\n    data_type: Type of\
+        \ data to visualize (e.g., bar_chart, line_chart, pie_chart)\n    parameters: Parameters for visualization generation\
+        \ including data for the plot\n    tool_context: The context provided by the ADK framework\n    \nReturns:\n    JSON\
+        \ string containing the visualization data or error message"
+  get_analysis_template:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.get_analysis_template
+      description: "Get standardized analysis templates.\n\nArgs:\n    template_type: Type of template to fetch (e.g., market_analysis,\
+        \ investment_thesis)\n    \nReturns:\n    Template for the specified analysis type"
+  get_crypto_historical_analysis:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.get_crypto_historical_analysis
+      description: |-
+        Request historical price analysis for a specific cryptocurrency with optional timeframe using the Financial Agent.
+
+        Args:
+            symbol: The cryptocurrency symbol (e.g., 'BTC', 'ETH').
+            tool_context: The context provided by the ADK framework.
+            interval: Optional. Time interval (e.g., 'h1', 'd1'). Defaults to Financial Agent's internal default if None.
+            days: Optional. Number of days to analyze. Defaults to Financial Agent's internal default if None.
+
+        Returns:
+            Historical analysis data as a JSON string.
+  get_crypto_market_analysis:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.get_crypto_market_analysis
+      description: |-
+        Request detailed market analysis for a specific cryptocurrency using the Financial Agent.
+
+        Args:
+            symbol: The cryptocurrency symbol (e.g., 'BTC', 'ETH')
+            tool_context: The context provided by the ADK framework.
+
+        Returns:
+            Market analysis data as a JSON string.
+  run_sql_query:
+    type: function
+    agents: [agent._build_agent]
+    params:
+      module: self.run_sql_query
+      description: |-
+        Execute a read-only SQL query on the financial database using the Financial Agent. Only SELECT or WITH queries are allowed.
+
+        Args:
+            query: The SQL query string to execute.
+
+        Returns:
+            The result of the SQL query as a JSON string.
+
+imports:
+  A2ARequest: common.types.A2ARequest
+  A2AServer: server.A2AServer
+  AgentAuthentication: common.types.AgentAuthentication
+  AgentCapabilities: common.types.AgentCapabilities
+  AgentCard: common.types.AgentCard
+  AgentProvider: common.types.AgentProvider
+  AgentSkill: common.types.AgentSkill
+  AgentTaskManager: task_manager.AgentTaskManager
+  Any: typing.Any
+  APIRouter: fastapi.APIRouter
+  app: server.app
+  argparse: argparse
+  Artifact: common.types.Artifact
+  AsyncGenerator: typing.AsyncGenerator
+  asyncio: asyncio
+  AsyncIterable: typing.AsyncIterable
+  BaseModel: pydantic.BaseModel
+  Callable: typing.Callable
+  CancelTaskRequest: common.types.CancelTaskRequest
+  CancelTaskResponse: common.types.CancelTaskResponse
+  click: click
+  CORSMiddleware: fastapi.middleware.cors.CORSMiddleware
+  datetime: datetime.datetime
+  Depends: fastapi.Depends
+  Dict: typing.Dict
+  EventSourceResponse: sse_starlette.sse.EventSourceResponse
+  FastAPI: fastapi.FastAPI
+  FastMCP: mcp.server.fastmcp.FastMCP
+  GetTaskPushNotificationRequest: common.types.GetTaskPushNotificationRequest
+  GetTaskPushNotificationResponse: common.types.GetTaskPushNotificationResponse
+  GetTaskRequest: common.types.GetTaskRequest
+  GetTaskResponse: common.types.GetTaskResponse
+  host: server.host
+  HTTPException: fastapi.HTTPException
+  httpx: httpx
+  InMemoryArtifactService: google.adk.artifacts.InMemoryArtifactService
+  InMemoryMemoryService: google.adk.memory.in_memory_memory_service.InMemoryMemoryService
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  InMemoryTaskManager: task_manager.InMemoryTaskManager
+  InternalError: common.types.InternalError
+  InvalidParamsError: common.types.InvalidParamsError
+  InvalidRequestError: common.types.InvalidRequestError
+  json: json
+  JSONParseError: common.types.JSONParseError
+  JSONRPCError: common.types.JSONRPCError
+  JSONRPCRequest: common.types.JSONRPCRequest
+  JSONRPCResponse: common.types.JSONRPCResponse
+  List: typing.List
+  LlmAgent: google.adk.agents.llm_agent.LlmAgent
+  load_dotenv: dotenv.load_dotenv
+  logging: logging
+  mcp: mcp_server.mcp
+  Message: common.types.Message
+  MethodNotFoundError: common.types.MethodNotFoundError
+  MissingAPIKeyError: common.types.MissingAPIKeyError
+  Optional: typing.Optional
+  OrchestratorTaskManager: task_manager.OrchestratorTaskManager
+  os: os
+  Path: pathlib.Path
+  port: server.port
+  process_financial_task: agent.process_financial_task
+  process_financial_task_async: agent.process_financial_task_async
+  process_request: agent.process_request
+  PushNotificationConfig: common.types.PushNotificationConfig
+  PushNotificationSenderAuth: task_manager.PushNotificationSenderAuth
+  Request: fastapi.Request
+  requests: requests
+  Response: fastapi.Response
+  Runner: google.adk.runners.Runner
+  SendTaskRequest: common.types.SendTaskRequest
+  SendTaskResponse: common.types.SendTaskResponse
+  SendTaskStreamingRequest: common.types.SendTaskStreamingRequest
+  SendTaskStreamingResponse: common.types.SendTaskStreamingResponse
+  SentimentAnalysisAgent: agent.SentimentAnalysisAgent
+  SentimentTaskManager: task_manager.SentimentTaskManager
+  serve: server.serve
+  Set: typing.Set
+  SetTaskPushNotificationRequest: common.types.SetTaskPushNotificationRequest
+  SetTaskPushNotificationResponse: common.types.SetTaskPushNotificationResponse
+  sys: sys
+  Task: common.types.Task
+  TaskArtifactUpdateEvent: common.types.TaskArtifactUpdateEvent
+  TaskIdParams: common.types.TaskIdParams
+  TaskManager: task_manager.TaskManager
+  TaskNotCancelableError: common.types.TaskNotCancelableError
+  TaskNotFoundError: common.types.TaskNotFoundError
+  TaskPushNotificationConfig: common.types.TaskPushNotificationConfig
+  TaskResubscriptionRequest: common.types.TaskResubscriptionRequest
+  TaskSendParams: common.types.TaskSendParams
+  TaskState: common.types.TaskState
+  TaskStatus: common.types.TaskStatus
+  TaskStatusUpdateEvent: common.types.TaskStatusUpdateEvent
+  TextPart: common.types.TextPart
+  time: time
+  timezone: datetime.timezone
+  ToolContext: google.adk.tools.tool_context.ToolContext
+  traceback: traceback
+  Tuple: typing.Tuple
+  types: google.genai.types
+  Union: typing.Union
+  UnsupportedOperationError: common.types.UnsupportedOperationError
+  utils: common.server.utils
+  uuid: uuid
+  uuid4: uuid.uuid4
+  uvicorn: uvicorn
+  ValidationError: pydantic.ValidationError
+  WebSocket: fastapi.WebSocket
+  WebSocketDisconnect: fastapi.WebSocketDisconnect
+
+functions:
+  __init__:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self]
+  _build_agent:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self]
+    params:
+      returns: LlmAgent
+  _call_specialized_agent:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, agent_name, agent_url, agent_input, query_text, tool_context]
+  _extract_error_from_task_data:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, task_data]
+    params:
+      returns: str
+  _extract_input_data:
+    type: sync
+    module: agents.orchestrator_agent.task_manager
+    args: [self, task_send_params]
+    params:
+      returns: Dict
+  _extract_result_from_task_data:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, task_data, task_id]
+    params:
+      returns: str
+  _get_crypto_price_direct:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, symbol]
+    params:
+      returns: str
+  _get_user_query:
+    type: sync
+    module: agents.orchestrator_agent.task_manager
+    args: [self, task_send_params]
+    params:
+      returns: str
+  _process_task:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, task_id]
+    params:
+      returns: None
+  _publish_artifact_update:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, task, artifact]
+    params:
+      returns: None
+  _publish_status_update:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, task, final]
+    params:
+      returns: None
+  _publish_to_subscribers:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, task_id, event]
+    params:
+      returns: None
+  _run_streaming_agent:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, request]
+  _send_push_notification:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, task_id, event]
+    params:
+      returns: None
+  _validate_request:
+    type: sync
+    module: agents.orchestrator_agent.task_manager
+    args: [self, request]
+  agent_info:
+    type: async
+    module: agents.sentiment_agent.agent_core.task_manager
+  agent_manifest:
+    type: async
+    module: agents.orchestrator_agent.server
+  analyze_competitors:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, company, metrics, tool_context]
+    params:
+      returns: str
+  cancel_task:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, params]
+    params:
+      returns: Optional[Task]
+  create_server:
+    type: sync
+    module: agents.orchestrator_agent.server
+    args: [host, port]
+  delegate_to_remote_agent:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, agent_url, task_data, parent_task_id]
+    params:
+      returns: str
+  fetch_financial_statements:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, company, fiscal_year, tool_context]
+    params:
+      returns: str
+  fetch_news_sentiment:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, company, subreddit, tool_context, timeframe]
+    params:
+      returns: str
+  fetch_stock_price_history:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, ticker, tool_context, start_date, end_date]
+    params:
+      returns: str
+  generate_jwk:
+    type: sync
+    module: agents.orchestrator_agent.task_manager
+    args: [self]
+  generate_visualization:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, data_type, parameters, tool_context]
+    params:
+      returns: str
+  get_agent_card:
+    type: async
+    module: agents.financial_agent.server
+  get_agent_json:
+    type: async
+    module: agents.sentiment_agent.server
+  get_analysis_template:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, template_type, tool_context]
+    params:
+      returns: str
+  get_crypto_historical_analysis:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, symbol, tool_context, interval, days]
+    params:
+      returns: str
+  get_crypto_market_analysis:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, symbol, tool_context]
+    params:
+      returns: str
+  get_push_notification:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, params]
+    params:
+      returns: Optional[TaskPushNotificationConfig]
+  get_task:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, params]
+    params:
+      returns: Optional[Task]
+  handle_json_rpc_request:
+    type: async
+    module: agents.sentiment_agent.server
+    args: [request]
+    params:
+      returns: JSONRPCResponse
+  handle_jwks_endpoint:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, request]
+  handle_push_callback:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, task_id, update_data]
+  health_check:
+    type: async
+    module: agents.sentiment_agent.server
+  invoke:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, query, session_id]
+    params:
+      returns: str
+  invoke_agent:
+    type: async
+    module: agents.sentiment_agent.agent_core.task_manager
+    args: [request]
+  json_rpc_endpoint:
+    type: async
+    module: agents.sentiment_agent.server
+    args: [request]
+    params:
+      returns: JSONRPCResponse
+  main:
+    type: sync
+    module: agents.sentiment_agent.mcp-server-reddit.src.mcp_server_reddit
+  on_resubscribe_to_task:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, request]
+  on_send_task:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, request]
+    params:
+      returns: SendTaskResponse
+  on_send_task_subscribe:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, request]
+  process_request:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [request]
+    params:
+      returns: Dict
+  push_callback:
+    type: async
+    module: agents.orchestrator_agent.server
+    args: [task_id, request]
+  resubscribe_task:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, params, callback]
+    params:
+      returns: None
+  run_server:
+    type: sync
+    module: agents.sentiment_agent.agent_core.task_manager
+  run_sql_query:
+    type: sync
+    module: agents.orchestrator_agent.agent
+    args: [self, query, tool_context]
+    params:
+      returns: str
+  send_push_notification:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, url, data]
+    params:
+      returns: bool
+  send_task:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, params]
+    params:
+      returns: Task
+  send_task_notification:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, task]
+  send_update:
+    type: async
+    module: agents.financial_agent.server
+    args: [update]
+  set_push_notification:
+    type: async
+    module: agents.financial_agent.task_manager
+    args: [self, params]
+    params:
+      returns: TaskPushNotificationConfig
+  set_push_notification_info:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, task_id, push_notification_config]
+  stream:
+    type: async
+    module: agents.orchestrator_agent.agent
+    args: [self, query, session_id]
+    params:
+      returns: AsyncIterable[Dict]
+  verify_push_notification_url:
+    type: async
+    module: agents.orchestrator_agent.task_manager
+    args: [self, url]
+    params:
+      returns: bool
+  websocket_endpoint:
+    type: async
+    module: agents.financial_agent.server
+    args: [websocket]
+
+variables:
+  FIN_AGENT_BASE_URL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [agents.financial_agent.server]
+  GOOGLE_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv, os.environ.get]
+      path: [agents.sentiment_agent.agent_core.__main__, agents.sentiment_agent.server, agents.sentiment_agent.__main__]
+  HOST:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [agents.orchestrator_agent.task_manager, agents.orchestrator_agent.server]
+  PORT:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [agents.orchestrator_agent.task_manager, agents.orchestrator_agent.server]
+  SENTIMENT_AGENT_PORT:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [agents.sentiment_agent.server, agents.sentiment_agent.__main__]
+
+files:
+  .env:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [base_dir, .env]
+  .well-known/agent.json:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [os.path.dirname(), .well-known/agent.json]
+  base_dir:
+    type: variable
+    actions: [read]
+    params:
+      caller: [os.path.dirname]
+
+networks:
+  agent_card:
+    type: api
+    actions: [GET]
+    protocols: [http]
+    ports: ["80"]
+    params:
+      caller: [main]
+      pattern: http://{host}:{port}/
+  crewai.example.com:
+    type: api
+    actions: [GET]
+    urls: [/]
+    protocols: [https]
+    ports: ["443"]
+    params:
+      links: [url]
+  financial-agent.example.com:
+    type: api
+    actions: [GET]
+    urls: [/docs]
+    protocols: [https]
+    ports: ["443"]
+    params:
+      links: [documentationUrl]
+  financial-analysts.example.com:
+    type: api
+    actions: [GET]
+    urls: [/]
+    protocols: [https]
+    ports: ["443"]
+    params:
+      links: [url]
+  localhost:
+    type: api
+    actions: [GET]
+    urls: [/]
+    protocols: [http]
+    ports: ["8001"]
+    params:
+      caller: [AgentCard]
+  push_url:
+    type: api
+    actions: [GET]
+    protocols: [http]
+    ports: ["80"]
+    params:
+      caller: [delegate_to_remote_agent]
+      dynamic: "True"
+      variable: push_url
+  sentiment-agent.example.com:
+    type: api
+    actions: [GET]
+    urls: [/, /docs]
+    protocols: [https]
+    ports: ["443"]
+    params:
+      links: [url, documentationUrl]
